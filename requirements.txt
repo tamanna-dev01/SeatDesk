@@ -1,0 +1,15 @@
+# SeatDesk Python dependencies
+# Baseline: Python 3.11+; local SQLite database; offline mock assistant.
+# These are the reference versions stated in the assignment brief.
+fastapi==0.165.0
+uvicorn==0.54.0
+sqlalchemy==2.1.9
+pydantic==2.14.4
+python-dotenv==1.2.4
+bcrypt==5.0.0
+PyJWT==2.15.1
+
+# Do not add optional packages unless the implementation actually uses them.
+# httpx==0.28.1       # Only if using FastAPI TestClient.
+# psycopg[binary]     # Only if choosing optional PostgreSQL instead of SQLite.
+# google-genai        # Optional, ungraded hosted Gemini mode; mock mode is sufficient.

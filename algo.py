@@ -1,4 +1,5 @@
-"""Standard-library algorithms toolkit for SeatDesk (Part C1)."""
+"""Standard-library algorithms toolkit for SeatDesk (Part C1 & C4)."""
+import math
 
 
 def merge_sorted(a, b, key=lambda x: x):
@@ -76,3 +77,17 @@ def pairs_for_budget_hashed(fares, budget):
             seen[fare] = [j]
     pairs.sort()
     return pairs, lookups
+
+
+def cosine_similarity(a, b):
+    """Compute cosine similarity manually without numerical/ML libraries."""
+    dot = 0.0
+    mag_a_sq = 0.0
+    mag_b_sq = 0.0
+    for x, y in zip(a, b):
+        dot += x * y
+        mag_a_sq += x * x
+        mag_b_sq += y * y
+    if mag_a_sq == 0.0 or mag_b_sq == 0.0:
+        return 0.0
+    return dot / (math.sqrt(mag_a_sq) * math.sqrt(mag_b_sq))

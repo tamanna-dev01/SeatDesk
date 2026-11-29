@@ -8,11 +8,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
-from algo import merge_sorted
+from advisories import ADVISORIES
+from algo import cosine_similarity, merge_sorted
 from db import get_db
 from llm_client import extract_trip_query
+from mock_llm import mock_embed
 from models import Booking, Ledger, Route, Trip, User
 from schemas import (
+    AdvisoryOut,
     AISearchRequest,
     AISearchResponse,
     BookingCancelResponse,
@@ -522,3 +525,26 @@ def ai_search(payload: AISearchRequest, db: Session = Depends(get_db)):
     )
     return AISearchResponse(parsed=parsed, total=total, trips=trips)
 
+
+ADVISORY_EMBEDDINGS = [
+    (doc["id"], doc["title"], mock_embed(f"{doc['title']} {doc['text']}"))
+    for doc in ADVISORIES
+]
+
+
+@app.get("/advisories/search", response_model=list[AdvisoryOut])
+def search_advisories(
+    q: str = Query(min_length=3),
+    top_k: int = Query(default=3, ge=1, le=8),
+):
+    """Rank advisory documents by cosine similarity against query embedding."""
+    query_vec = mock_embed(q)
+    scored = []
+    for doc_id, title, doc_vec in ADVISORY_EMBEDDINGS:
+        score = round(cosine_similarity(query_vec, doc_vec), 4)
+        scored.append((score, doc_id, title))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [
+        AdvisoryOut(id=doc_id, title=title, score=score)
+        for score, doc_id, title in scored[:top_k]
+    ]

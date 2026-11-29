@@ -167,3 +167,11 @@ class AISearchResponse(BaseModel):
     parsed: TripQuery
     total: int
     trips: list[TripOut]
+
+
+class AdvisoryOut(BaseModel):
+    """Ranked advisory search result item."""
+
+    id: int
+    title: str
+    score: float

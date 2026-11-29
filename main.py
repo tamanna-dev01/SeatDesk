@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
+from algo import merge_sorted
 from db import get_db
 from models import Booking, Ledger, Route, Trip, User
 from schemas import (
@@ -20,6 +21,7 @@ from schemas import (
     OperatorSummaryResponse,
     RegisterRequest,
     ReleaseStaleHoldsResponse,
+    TimetableItem,
     TokenResponse,
     TripOut,
     TripPage,
@@ -427,3 +429,46 @@ def release_stale_holds(
         booking.status = "cancelled"
     db.commit()
     return ReleaseStaleHoldsResponse(released=len(booking_ids), booking_ids=booking_ids)
+
+
+@app.get("/routes/{route_id}/timetable", response_model=list[TimetableItem])
+def get_route_timetable(
+    route_id: int,
+    operator_a: str,
+    operator_b: str,
+    db: Session = Depends(get_db),
+):
+    """Return upcoming trips on a route for two operators merged by departure_at."""
+    route = db.get(Route, route_id)
+    if route is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Route not found")
+
+    trips_a = db.execute(
+        select(Trip)
+        .where(
+            Trip.route_id == route_id,
+            Trip.departure_at >= DESK_NOW,
+            Trip.operator == operator_a,
+        )
+        .order_by(Trip.departure_at.asc())
+    ).scalars().all()
+
+    trips_b = db.execute(
+        select(Trip)
+        .where(
+            Trip.route_id == route_id,
+            Trip.departure_at >= DESK_NOW,
+            Trip.operator == operator_b,
+        )
+        .order_by(Trip.departure_at.asc())
+    ).scalars().all()
+
+    list_a = [
+        {"trip_id": t.id, "operator": t.operator, "departure_at": t.departure_at}
+        for t in trips_a
+    ]
+    list_b = [
+        {"trip_id": t.id, "operator": t.operator, "departure_at": t.departure_at}
+        for t in trips_b
+    ]
+    return merge_sorted(list_a, list_b, key=lambda item: item["departure_at"])

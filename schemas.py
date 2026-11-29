@@ -136,3 +136,11 @@ class ReleaseStaleHoldsResponse(BaseModel):
 
     released: int
     booking_ids: list[int]
+
+
+class TimetableItem(BaseModel):
+    """Combined operator timetable entry for a route."""
+
+    trip_id: int
+    operator: str
+    departure_at: str

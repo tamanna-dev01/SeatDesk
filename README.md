@@ -4,12 +4,12 @@
 
 ## Run
 
-> **Verification status:** These instructions are the intended clean-clone workflow. Confirm each command in the actual repository and replace this note with observed results before submission. Do not claim the project is verified until it has been run from a clean clone.
+> **Verification status:** Verified in an isolated clean copy on Windows (`Python 3.12.10` venv, `pip install -r requirements.txt`, `.env.example` → `.env`, `python load_seed.py` run twice, `uvicorn main:app --host 127.0.0.1 --port 8000`, and `python -m http.server 5500` in `web/`). Browser walkthrough `F1`–`F10` and a fresh `git clone` after final commits remain pending.
 
 ### Windows PowerShell
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
@@ -97,13 +97,16 @@ All errors use the standard JSON shape `{"detail": ...}`. Response models must p
 
 | Function | Required approach | Time complexity | Measured work |
 |---|---|---:|---:|
-| `merge_sorted` | Two-pointer stable merge; ties take from first list | O(n + m) | Pending |
-| `second_highest_fare` | One pass, track two largest distinct values | O(n) | Pending |
-| `duplicate_bookings` | One-pass dictionary counts | O(n) | Pending |
-| `pairs_for_budget_nested` | Compare every i < j pair | O(n²) | 1,225 comparisons for 50 fares |
-| `pairs_for_budget_hashed` | One pass with dictionary of earlier indices; sort result pairs | O(n) pass plus result sort | 50 dictionary lookups for 50 fares |
+| `merge_sorted` | Two-pointer stable merge; ties take from first list | O(n + m) | One pass (`[360, 375, 540, 540, 900, 1320]`, tie-stable) |
+| `second_highest_fare` | One pass, track two largest distinct values | O(n) | One pass over 50 seed fares (`1500`; max `1530`) |
+| `duplicate_bookings` | One-pass dictionary counts | O(n) | One pass over 110 seed bookings (`4` pairs) |
+| `pairs_for_budget_nested` | Compare every i < j pair | O(n²) | `1225` comparisons for 50 fares (`4` pairs @ 1000, `11` pairs @ 1500) |
+| `pairs_for_budget_hashed` | One pass with dictionary of earlier indices; sort result pairs | O(n) pass plus result sort | `50` dictionary lookups for 50 fares (`4` pairs @ 1000, `11` pairs @ 1500) |
 
-A dictionary lookup count is one per fare in the hashed implementation, rather than one comparison for every possible pair. Paste the actual function outputs and complexity evidence after running them.
+The hashed implementation performs one dictionary lookup per fare (`budget - fare`) against earlier seen indices instead of comparing every `(i, j)` pair, reducing the 50-fare search from 1,225 pair comparisons to 50 lookups.
+
+- **Free-text search (`C3`):** `TripQuery` defines explicit nullable fields (`origin`, `destination`, `max_fare_inr`, `bus_type` with `| None = None`). `extract_trip_query()` defaults to `LLM_MODE=mock`, calls `mock_parse_trip_request()`, rejects empty/invalid replies, and validates JSON via `TripQuery.model_validate_json()`. `POST /ai/search` returns `200` `{parsed, total, trips}` (first 5 matches sorted by `id` asc, filtered by `>= DESK_NOW`, `total` before limit) or `502` on invalid/empty model replies.
+- **Advisory search (`C4`):** `cosine_similarity(a, b)` manually computes `dot / (|a| * |b|)` using Python standard library only, returning `0.0` if either vector has zero magnitude. `GET /advisories/search` validates `q` (`len >= 3`) and `top_k` (`1..8`, default `3`), embeds `q` with `mock_embed()`, ranks against precomputed `mock_embed(title + " " + text)` vectors (`(-score, id)`), and rounds scores to 4 decimals.
 
 ## Verification log
 
@@ -153,33 +156,37 @@ Record the actual status and key response values for every step in order. Full e
 
 ### Part C — algorithms and assistant
 
-- Five algorithm function checkpoints: **Pending**
-- Timetable route 1, swapped operators, unknown operator and unknown route: **Pending**
-- `/ai/search` five successful mock queries and two 502 queries: **Pending**
-- Five cosine-similarity unit values: **Pending**
-- Four advisory ranking queries and q=ab validation: **Pending**
+- Five algorithm function checkpoints: `merge_sorted` `[360, 375, 540, 540, 900, 1320]` / `[5]` / tie-stable `[(1, 'a'), (1, 'b'), (2, 'a'), (2, 'b')]`; `second_highest_fare` `700` / `None` / `None` / seed `1500` (max `1530`); `duplicate_bookings` `[(1, 2)]` / seed `[(6, 15), (15, 48), (18, 47), (20, 43)]`; budget `1000` (`4` pairs) and `1500` (`11` pairs) both matched across nested (`1225` comparisons) and hashed (`50` lookups)
+- Timetable route 1, swapped operators, unknown operator and unknown route: Route 1 (`Coastline Express` + `Highway Kings`) → 200 `[2, 3, 4, 5]` (`Highway Kings` `2026-12-01 18:00:00`, `Coastline Express` `2026-12-02 06:15:00`, `Highway Kings` `2026-12-02 21:45:00`, `Coastline Express` `2026-12-03 10:00:00`); swapped operators → 200 identical list; `Highway Kings` + `Nobody` → 200 `[2, 4]`; two unknown → 200 `[]`; route `999` → 404; missing params → 422
+- `/ai/search` five successful mock queries and two 502 queries: `Pune to Goa under 800` → 200 total=2 `[42, 43]`; `AC sleeper Mumbai to Goa below INR 1,200` → 200 total=0 `[]`; `non ac bus Hyderabad to Pune` → 200 total=2 `[47, 48]`; `anything leaving Chennai` → 200 total=4 `[7, 8, 9, 10]`; `cheap bus to Bengaluru within 600 rupees` → 200 total=3 `[8, 9, 10]`; `hello there` → 502; `Delhi to Jaipur under 500` → 502; `under 2000` → 200 total=40 first5=`[2, 3, 4, 5, 7]`; missing `query` → 422
+- Five cosine-similarity unit values (tolerance `abs_tol=1e-9`): `[1,0]·[1,0]=1.0`, `[1,0]·[0,1]=0.0`, `[0,0]·[1,0]=0.0`, `[1,0]·[0,0]=0.0`, `[1,2,3]·[2,4,6]=1.0`, `[1,1,0]·[1,0,1]=0.4999999999999999`
+- Four advisory ranking queries and q=ab validation (tolerance `±0.0005`): `refund for cancelling a ticket` → `[(1, 0.4042), (3, 0.3397), (8, 0.2981)]`; `luggage kg allowance` → `[(2, 0.6236), (6, 0.2722), (3, 0.2265)]`; `pay seat hold within minutes` → `[(5, 0.6025), (7, 0.2683), (3, 0.2631)]`; `child ticket` → `[(7, 0.4243), (3, 0.2774), (8, 0.1826)]`; `q=ab`, missing `q`, `top_k=0`, `top_k=9` → 422; zero-score tie `q=zzzzzz` → `[1, 2, 3]` (`0.0`)
 
 ### Part D — browser walkthrough F1–F10
 
 | Check | Actual result |
 |---|---|
-| F1 initial page: 10 cards, 40 trips found | Pending |
-| F2 Pune to Goa: four cards and correct request | Pending |
-| F3 invalid max fare abc and 0: no request | Pending |
-| F4 max fare 600: 12 found, 10 cards | Pending |
-| F5 Delhi: empty state | Pending |
-| F6 signed-out booking blocked | Pending |
-| F7 wrong password: no token stored | Pending |
-| F8 correct login: token stored | Pending |
-| F9 trip 42 booking message persists after refresh | Pending |
-| F10 seats left changes from 41 to 40 | Pending |
+| F1 initial page: 10 cards, 40 trips found | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
+| F2 Pune to Goa: four cards and correct request | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
+| F3 invalid max fare abc and 0: no request | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
+| F4 max fare 600: 12 found, 10 cards | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
+| F5 Delhi: empty state | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
+| F6 signed-out booking blocked | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
+| F7 wrong password: no token stored | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
+| F8 correct login: token stored | Observed (manual browser check): `POST /auth/login` returned HTTP `200` and `localStorage` stored `seatdesk_token`; `app.js` sets `#message` to `Logged in as diya@mail.test` (seed `full_name` is `Diya Rao`; `Diya Miller` is not expected) |
+| F9 trip 42 booking message persists after refresh | Partially observed (manual browser check + DB): `POST /bookings` returned HTTP `201` and displayed booking confirmation for `#112` (`INR 620`), while the **persistence-after-refresh requirement** (`Seat held: booking #111, INR 620` remaining after automatic trip-list refresh) remains **unverified** |
+| F10 seats left changes from 41 to 40 | Observed (DB inspection only; live browser card refresh not verified): booking `#111` already existed, booking `#112` was subsequently created, and trip `42` had `39` seats remaining (`44` total minus `3` seeded, `#111`, `#112`); the expected clean-DB `41 → 40` transition remains **unverified** |
+
+### Clean-clone verification
+
+- Isolated clean copy (`Python 3.12.10` venv, `pip install -r requirements.txt`, `.env.example` → `.env`): `load_seed.py` twice returned `loaded: users=20 routes=10 trips=50 bookings=110 ledger=102`; `GET /health` `200`, `GET /trips` `200` (`total=40`), `POST /ai/search` `200` (`total=2`, `[42, 43]`), `GET http://localhost:5500/` `200` (`id="login-form"` present).
 
 ### Repository hygiene
 
-- At least 10 meaningful commits on `main`, each commit message at least three words: **Pending**
-- `.env` and secrets absent from all commits: **Pending**
-- `.gitignore` and `.env.example` present: **Pending**
-- All required files committed on `main`: **Pending**
+- At least 10 meaningful commits on `main`, each commit message at least three words: **Pending** (currently 1 baseline commit `d49f4ef`; remaining changes staged/committed after approval)
+- `.env` and secrets absent from all commits: Verified in `git log --all --name-only` for existing history (**Pending** final commit re-check)
+- `.gitignore` and `.env.example` present: Verified present at repository root
+- All required files committed on `main`: **Pending** (Part C and Part D files awaiting approval to commit)
 
 ## Submission
 

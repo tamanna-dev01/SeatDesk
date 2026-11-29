@@ -183,10 +183,10 @@ Record the actual status and key response values for every step in order. Full e
 
 ### Repository hygiene
 
-- At least 10 meaningful commits on `main`, each commit message at least three words: **Pending** (currently 1 baseline commit `d49f4ef`; remaining changes staged/committed after approval)
-- `.env` and secrets absent from all commits: Verified in `git log --all --name-only` for existing history (**Pending** final commit re-check)
-- `.gitignore` and `.env.example` present: Verified present at repository root
-- All required files committed on `main`: **Pending** (Part C and Part D files awaiting approval to commit)
+- At least 10 meaningful commits on `main`, each commit message at least three words: Verified (`11` commits on `main`, all messages ≥ 3 words)
+- `.env` and secrets absent from all commits: Verified across all commits via `git log --all --name-only` (`.env`, `*.db`, `notifications.log`, `.venv/`, `__pycache__/` absent)
+- `.gitignore` and `.env.example` present: Verified committed at repository root
+- All required files committed on `main`: Verified (all 22 required project files committed on `main`)
 
 ## Submission
 

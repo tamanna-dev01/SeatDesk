@@ -10,8 +10,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from algo import merge_sorted
 from db import get_db
+from llm_client import extract_trip_query
 from models import Booking, Ledger, Route, Trip, User
 from schemas import (
+    AISearchRequest,
+    AISearchResponse,
     BookingCancelResponse,
     BookingCreateRequest,
     BookingOut,
@@ -150,17 +153,17 @@ def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
 
-@app.get("/trips", response_model=TripPage)
-def list_trips(
+def _query_trips(
+    db: Session,
+    *,
     origin: str | None = None,
     destination: str | None = None,
     bus_type: str | None = None,
-    max_fare: int | None = Query(default=None, gt=0),
-    page: int = Query(default=1, ge=1),
-    limit: int = Query(default=10, ge=1, le=50),
-    db: Session = Depends(get_db),
-):
-    """List upcoming trips (>= DESK_NOW) with optional filters and pagination."""
+    max_fare: int | None = None,
+    offset: int = 0,
+    limit: int = 10,
+) -> tuple[list[TripOut], int]:
+    """Filter upcoming (>= DESK_NOW) trips, sort by id, and return page items and total."""
     filters = [Trip.departure_at >= DESK_NOW]
     if origin is not None:
         filters.append(func.lower(Route.origin) == origin.lower())
@@ -181,12 +184,35 @@ def list_trips(
         .options(joinedload(Trip.route))
         .where(*filters)
         .order_by(Trip.id.asc())
-        .offset((page - 1) * limit)
+        .offset(offset)
         .limit(limit)
     ).scalars().all()
 
     booked_map = _get_booked_seats_map(db, [t.id for t in trips])
     items = [_trip_to_out(t, booked_map.get(t.id, 0)) for t in trips]
+    return items, int(total)
+
+
+@app.get("/trips", response_model=TripPage)
+def list_trips(
+    origin: str | None = None,
+    destination: str | None = None,
+    bus_type: str | None = None,
+    max_fare: int | None = Query(default=None, gt=0),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=10, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    """List upcoming trips (>= DESK_NOW) with optional filters and pagination."""
+    items, total = _query_trips(
+        db,
+        origin=origin,
+        destination=destination,
+        bus_type=bus_type,
+        max_fare=max_fare,
+        offset=(page - 1) * limit,
+        limit=limit,
+    )
     return TripPage(items=items, total=total, page=page, limit=limit)
 
 
@@ -472,3 +498,27 @@ def get_route_timetable(
         for t in trips_b
     ]
     return merge_sorted(list_a, list_b, key=lambda item: item["departure_at"])
+
+
+@app.post("/ai/search", response_model=AISearchResponse)
+def ai_search(payload: AISearchRequest, db: Session = Depends(get_db)):
+    """Parse natural-language trip query and return total + first 5 matching trips."""
+    try:
+        parsed = extract_trip_query(payload.query)
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not understand trip search query",
+        )
+
+    trips, total = _query_trips(
+        db,
+        origin=parsed.origin,
+        destination=parsed.destination,
+        bus_type=parsed.bus_type,
+        max_fare=parsed.max_fare_inr,
+        offset=0,
+        limit=5,
+    )
+    return AISearchResponse(parsed=parsed, total=total, trips=trips)
+

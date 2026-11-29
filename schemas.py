@@ -144,3 +144,26 @@ class TimetableItem(BaseModel):
     trip_id: int
     operator: str
     departure_at: str
+
+
+class TripQuery(BaseModel):
+    """Structured trip-search filters extracted from natural language."""
+
+    origin: str | None = None
+    destination: str | None = None
+    max_fare_inr: int | None = None
+    bus_type: str | None = None
+
+
+class AISearchRequest(BaseModel):
+    """Natural-language trip search request payload."""
+
+    query: str
+
+
+class AISearchResponse(BaseModel):
+    """Natural-language trip search response with parsed filters and top 5 trips."""
+
+    parsed: TripQuery
+    total: int
+    trips: list[TripOut]

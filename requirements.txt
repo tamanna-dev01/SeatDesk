@@ -8,6 +8,7 @@ pydantic==2.14.4
 python-dotenv==1.2.4
 bcrypt==5.0.0
 PyJWT==2.15.1
+opentelemetry-api==1.45.2  # FastAPI 0.165.0 transitive dep; >=1.46.0 breaks _logs.get_logger()
 
 # Do not add optional packages unless the implementation actually uses them.
 # httpx==0.28.1       # Only if using FastAPI TestClient.

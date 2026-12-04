@@ -4,7 +4,7 @@
 
 ## Run
 
-> **Verification status:** Verified in an isolated clean copy on Windows (`Python 3.12.10` venv, `pip install -r requirements.txt`, `.env.example` → `.env`, `python load_seed.py` run twice, `uvicorn main:app --host 127.0.0.1 --port 8000`, and `python -m http.server 5500` in `web/`). Browser walkthrough `F1`–`F10` and a fresh `git clone` after final commits remain pending.
+> **Verification status:** Clean temporary-copy setup verified on Windows (`Python 3.12.10` venv, `pip install -r requirements.txt` with `opentelemetry-api==1.45.2` pinned, `.env.example` → `.env`, `python load_seed.py` twice, Uvicorn on `127.0.0.1:18002`, and `python -m http.server 15502` in `web/` while ports `8000`/`5500` were occupied). Part D reflects screenshot-verified manual checks (`F1`, `F6`), earlier Console-based `sessionStorage` refresh testing, manual Book-button testing on disposable `f9_f10_test.db` (bookings `#111` and `#112` for `INR 620`, leaving `39` seats on Trip `42`), and user-confirmed manual checks (`F2`–`F5`, `F7`, `F8`, `F10`, failed-login `Test B`/`Test C`). Automated Chrome testing remains unavailable (`DevToolsActivePort` `ENOENT`), and an actual fresh `git clone` after final commits remains pending.
 
 ### Windows PowerShell
 
@@ -174,25 +174,28 @@ Record the actual status and key response values for every step in order. Full e
 | F6 signed-out booking blocked | **Screenshot verified:** `"Please log in first"` displayed when booking while logged out (zero Network booking requests not independently verified) |
 | F7 wrong password: no token stored | **User-confirmed manual observation:** incorrect login rejected and token removed/absent |
 | F8 correct login: token stored | **User-confirmed manual observation:** successful login (`Logged in as diya@mail.test`) and `seatdesk_token` storage confirmed |
-| F9 trip 42 booking message persists after refresh | **Database verified (booking record) + Console/refresh check:** DB confirmed actual booking `#111` (trip `42`, `1` seat, `INR 620`, status `held`). Complete end-to-end post-fix booking flow and Network requests were not independently verified |
-| F10 seats left changes from 41 to 40 | **User-confirmed manual observation:** seats left decreased from `41` to `40` and remained at `40` after refresh; booking-message persistence was subsequently tested with the actual booking details via `setMessage()` in the browser Console |
+| F9 trip 42 booking message persists after refresh | **Console refresh test + manual Book-button check (disposable DB verified):** Earlier Console `setMessage()` test passed browser refresh restoration via `sessionStorage`; later manual Book-button testing against disposable `f9_f10_test.db` created bookings `#111` and `#112` (`trip 42`, `1` seat each, `INR 620`, status `held`). Post-click `#112` browser refresh DOM persistence and Network captures were not independently observed; automated Chrome testing remains unavailable |
+| F10 seats left changes from 41 to 40 | **User-confirmed manual check + disposable DB verified:** Earlier manual observation saw Trip `42` drop `41 → 40` and persist at `40` after refresh (booking `#111`); subsequent manual Book-button testing on disposable `f9_f10_test.db` created booking `#112` (`INR 620`), resulting in `39` available seats (`GET /trips/42` returns `seats_left: 39`). Post-`#112` browser refresh DOM state was not independently observed; automated Chrome testing remains unavailable |
 
-Additional December 4, 2026 browser checks and notes:
+Additional December 4–5, 2026 manual browser checks and notes:
 - **Failed-login Test B (stale token removal):** User-confirmed manual observation — failed login cleared an existing `seatdesk_token`.
 - **Failed-login Test C (network failure):** User-confirmed manual observation — network failure during login removed the existing `seatdesk_token`.
-- **Booking-message `sessionStorage` restoration:** Passed a browser refresh test after setting the booking message via `setMessage()` in the browser Console (full end-to-end post-fix booking click test was not re-run).
+- **Earlier Console-based `sessionStorage` testing:** Passed a browser refresh test after setting the booking message via `setMessage()` in the browser Console.
+- **Manual Book-button testing on disposable `f9_f10_test.db`:** Seeded at `41` seats on Trip `42`, then manual browser testing created booking `#111` and booking `#112` (`trip 42`, `1` seat each, `INR 620`, status `held`), leaving `39` available seats (`bookings=112`, `GET /trips/42` `seats_left=39`).
+- **Automated Chrome testing:** Unavailable (`DevToolsActivePort` `ENOENT`; `playwright` and `selenium` not installed).
 - **Backend restart:** Backend restarted cleanly after testing.
 
 ### Clean-clone verification
 
-- Isolated clean copy (`Python 3.12.10` venv, `pip install -r requirements.txt`, `.env.example` → `.env`): `load_seed.py` twice returned `loaded: users=20 routes=10 trips=50 bookings=110 ledger=102`; `GET /health` `200`, `GET /trips` `200` (`total=40`), `POST /ai/search` `200` (`total=2`, `[42, 43]`), `GET http://localhost:5500/` `200` (`id="login-form"` present).
+- **Temporary-copy verification (December 4, 2026):** Clean copy excluding `.env`, `*.db`, `notifications.log`, `__pycache__/`, `.pyc`, `.venv/`, backups, and temporary files (`Python 3.12.10` fresh `.venv`, `pip install -r requirements.txt` with transitive compatibility pin `opentelemetry-api==1.45.2` because unpinned `1.46.0` breaks `fastapi==0.165.0` `_logs.get_logger()`, `.env.example` → `.env`, `load_seed.py` twice → `loaded: users=20 routes=10 trips=50 bookings=110 ledger=102`; Uvicorn on `127.0.0.1:18002` and `web/` server on `127.0.0.1:15502` because ports `8000`/`5500` were in use): `GET /health` `200`, `GET /trips` `200`, `POST /ai/search` `200`, `GET /advisories/search?q=luggage%20kg%20allowance` `200`, `GET /` `200`.
+- **Actual Git clean-clone verification:** Pending (run `git clone` of `main` after final commit and push).
 
 ### Repository hygiene
 
-- At least 10 meaningful commits on `main`, each commit message at least three words: Verified (`11` commits on `main`, `d49f4ef`..`c982145`, all messages ≥ 3 words)
+- At least 10 meaningful commits on `main`, each commit message at least three words: Verified (`12` commits on `main`, `d49f4ef`..`8f439d4`, all messages ≥ 3 words)
 - `.env` and secrets absent from all commits: Verified across all commits via `git log --all --name-only` (`.env`, `*.db`, `notifications.log`, `.venv/`, `__pycache__/` absent)
 - `.gitignore` and `.env.example` present: Verified committed at repository root
-- All required files committed on `main`: Verified (`22` required project files + `PROJECT_PLAN.md` tracked on `main`; public GitHub publication remains pending, with `git remote -v` empty)
+- All required files committed on `main`: All required project files are committed on `main`; no Git remote is configured and no push has been performed.
 
 ### Submission
 

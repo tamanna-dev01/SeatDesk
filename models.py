@@ -14,7 +14,9 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    role: Mapped[str] = mapped_column(String(20), nullable=False, default="passenger")
+    role: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="passenger", server_default="passenger"
+    )
 
 
 class Route(Base):
@@ -54,7 +56,9 @@ class Booking(Base):
     passenger_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     seats: Mapped[int] = mapped_column(Integer, nullable=False)
     amount_inr: Mapped[int] = mapped_column(Integer, nullable=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="held")
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="held", server_default="held"
+    )
     created_at: Mapped[str] = mapped_column(String(19), nullable=False)
 
     trip: Mapped["Trip"] = relationship("Trip")

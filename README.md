@@ -4,7 +4,7 @@
 
 ## Run
 
-> **Verification status:** Clean temporary-copy setup verified on Windows (`Python 3.12.10` venv, `pip install -r requirements.txt` with `opentelemetry-api==1.45.2` pinned, `.env.example` → `.env`, `python load_seed.py` twice, Uvicorn on `127.0.0.1:18002`, and `python -m http.server 15502` in `web/` while ports `8000`/`5500` were occupied). Part D reflects screenshot-verified manual checks (`F1`, `F6`), earlier Console-based `sessionStorage` refresh testing, manual Book-button testing on disposable `f9_f10_test.db` (bookings `#111` and `#112` for `INR 620`, leaving `39` seats on Trip `42`), and user-confirmed manual checks (`F2`–`F5`, `F7`, `F8`, `F10`, failed-login `Test B`/`Test C`). Automated Chrome testing remains unavailable (`DevToolsActivePort` `ENOENT`), and an actual fresh `git clone` after final commits remains pending.
+> **Verification status:** Local `git clone --branch main` verification passed at `009fff0` (`Python 3.12.10` fresh `.venv`, `pip install -r requirements.txt` with `opentelemetry-api==1.45.2` pinned, `.env.example` → `.env`, `python load_seed.py` twice, Uvicorn on `127.0.0.1:18004`, and `python -m http.server 15504` in `web/` while ports `8000`/`5500` were occupied). Part D reflects screenshot-verified manual checks (`F1`, `F6`), earlier Console-based `sessionStorage` refresh testing, manual Book-button testing on disposable `f9_f10_test.db` (bookings `#111` and `#112` for `INR 620`, leaving `39` seats on Trip `42`), and user-confirmed manual checks (`F2`–`F5`, `F7`, `F8`, `F10`, failed-login `Test B`/`Test C`). Automated Chrome testing remains unavailable (`DevToolsActivePort` `ENOENT`), and public GitHub push/clone remains pending.
 
 ### Windows PowerShell
 
@@ -188,11 +188,11 @@ Additional December 4–5, 2026 manual browser checks and notes:
 ### Clean-clone verification
 
 - **Temporary-copy verification (December 4, 2026):** Clean copy excluding `.env`, `*.db`, `notifications.log`, `__pycache__/`, `.pyc`, `.venv/`, backups, and temporary files (`Python 3.12.10` fresh `.venv`, `pip install -r requirements.txt` with transitive compatibility pin `opentelemetry-api==1.45.2` because unpinned `1.46.0` breaks `fastapi==0.165.0` `_logs.get_logger()`, `.env.example` → `.env`, `load_seed.py` twice → `loaded: users=20 routes=10 trips=50 bookings=110 ledger=102`; Uvicorn on `127.0.0.1:18002` and `web/` server on `127.0.0.1:15502` because ports `8000`/`5500` were in use): `GET /health` `200`, `GET /trips` `200`, `POST /ai/search` `200`, `GET /advisories/search?q=luggage%20kg%20allowance` `200`, `GET /` `200`.
-- **Actual Git clean-clone verification:** Pending (run `git clone` of `main` after final commit and push).
+- **Actual local Git clean-clone verification (December 5, 2026):** Passed via `git clone --branch main --single-branch` at `009fff0` into a clean temporary directory (`23` tracked files, no `.env`/DB/logs/backups/`.venv`; fresh `py -3.12 -m venv .venv`, `pip install -r requirements.txt`, `.env.example` → `.env`, SQLite DB isolated inside clone, `load_seed.py` twice → `loaded: users=20 routes=10 trips=50 bookings=110 ledger=102`, `PRAGMA` defaults `'passenger'`/`'held'`; Uvicorn on `127.0.0.1:18004` & `web/` server on `127.0.0.1:15504` while `8000`/`5500` remained occupied): `GET /health` `200`, `GET /trips` `200`, `POST /ai/search` `200`, `GET /advisories/search?q=luggage%20kg%20allowance` `200`, `GET /` `200`. Public GitHub remote clone after push remains pending.
 
 ### Repository hygiene
 
-- At least 10 meaningful commits on `main`, each commit message at least three words: Verified (`12` commits on `main`, `d49f4ef`..`8f439d4`, all messages ≥ 3 words)
+- At least 10 meaningful commits on `main`, each commit message at least three words: Verified (`14` commits on `main`: `13` commits `d49f4ef`..`009fff0` plus this follow-up README commit, all messages ≥ 3 words)
 - `.env` and secrets absent from all commits: Verified across all commits via `git log --all --name-only` (`.env`, `*.db`, `notifications.log`, `.venv/`, `__pycache__/` absent)
 - `.gitignore` and `.env.example` present: Verified committed at repository root
 - All required files committed on `main`: All required project files are committed on `main`; no Git remote is configured and no push has been performed.

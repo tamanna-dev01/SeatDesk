@@ -162,20 +162,26 @@ Record the actual status and key response values for every step in order. Full e
 - Five cosine-similarity unit values (tolerance `abs_tol=1e-9`): `[1,0]·[1,0]=1.0`, `[1,0]·[0,1]=0.0`, `[0,0]·[1,0]=0.0`, `[1,0]·[0,0]=0.0`, `[1,2,3]·[2,4,6]=1.0`, `[1,1,0]·[1,0,1]=0.4999999999999999`
 - Four advisory ranking queries and q=ab validation (tolerance `±0.0005`): `refund for cancelling a ticket` → `[(1, 0.4042), (3, 0.3397), (8, 0.2981)]`; `luggage kg allowance` → `[(2, 0.6236), (6, 0.2722), (3, 0.2265)]`; `pay seat hold within minutes` → `[(5, 0.6025), (7, 0.2683), (3, 0.2631)]`; `child ticket` → `[(7, 0.4243), (3, 0.2774), (8, 0.1826)]`; `q=ab`, missing `q`, `top_k=0`, `top_k=9` → 422; zero-score tie `q=zzzzzz` → `[1, 2, 3]` (`0.0`)
 
-### Part D — browser walkthrough F1–F10
+### Part D — browser walkthrough F1–F10 (December 4, 2026)
 
 | Check | Actual result |
 |---|---|
-| F1 initial page: 10 cards, 40 trips found | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
-| F2 Pune to Goa: four cards and correct request | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
-| F3 invalid max fare abc and 0: no request | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
-| F4 max fare 600: 12 found, 10 cards | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
-| F5 Delhi: empty state | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
-| F6 signed-out booking blocked | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
-| F7 wrong password: no token stored | Pending (not observed in live browser; Chrome DevTools `DevToolsActivePort` ENOENT) |
-| F8 correct login: token stored | Observed (manual browser check): `POST /auth/login` returned HTTP `200` and `localStorage` stored `seatdesk_token`; `app.js` sets `#message` to `Logged in as diya@mail.test` (seed `full_name` is `Diya Rao`; `Diya Miller` is not expected) |
-| F9 trip 42 booking message persists after refresh | Partially observed (manual browser check + DB): `POST /bookings` returned HTTP `201` and displayed booking confirmation for `#112` (`INR 620`), while the **persistence-after-refresh requirement** (`Seat held: booking #111, INR 620` remaining after automatic trip-list refresh) remains **unverified** |
-| F10 seats left changes from 41 to 40 | Observed (DB inspection only; live browser card refresh not verified): booking `#111` already existed, booking `#112` was subsequently created, and trip `42` had `39` seats remaining (`44` total minus `3` seeded, `#111`, `#112`); the expected clean-DB `41 → 40` transition remains **unverified** |
+| F1 initial page: 10 cards, 40 trips found | **Screenshot verified:** `40 trips found` and `10` trip cards displayed |
+| F2 Pune to Goa: four cards and correct request | **User-confirmed manual observation:** Pune-to-Goa search results displayed (underlying Network request not independently verified) |
+| F3 invalid max fare abc and 0: no request | **User-confirmed manual observation:** both invalid fare inputs (`abc` and `0`) rejected (zero Network requests not independently verified) |
+| F4 max fare 600: 12 found, 10 cards | **User-confirmed manual observation:** maximum fare `600` results displayed |
+| F5 Delhi: empty state | **User-confirmed manual observation:** Delhi empty state displayed |
+| F6 signed-out booking blocked | **Screenshot verified:** `"Please log in first"` displayed when booking while logged out (zero Network booking requests not independently verified) |
+| F7 wrong password: no token stored | **User-confirmed manual observation:** incorrect login rejected and token removed/absent |
+| F8 correct login: token stored | **User-confirmed manual observation:** successful login (`Logged in as diya@mail.test`) and `seatdesk_token` storage confirmed |
+| F9 trip 42 booking message persists after refresh | **Database verified (booking record) + Console/refresh check:** DB confirmed actual booking `#111` (trip `42`, `1` seat, `INR 620`, status `held`). Complete end-to-end post-fix booking flow and Network requests were not independently verified |
+| F10 seats left changes from 41 to 40 | **User-confirmed manual observation:** seats left decreased from `41` to `40` and remained at `40` after refresh; booking-message persistence was subsequently tested with the actual booking details via `setMessage()` in the browser Console |
+
+Additional December 4, 2026 browser checks and notes:
+- **Failed-login Test B (stale token removal):** User-confirmed manual observation — failed login cleared an existing `seatdesk_token`.
+- **Failed-login Test C (network failure):** User-confirmed manual observation — network failure during login removed the existing `seatdesk_token`.
+- **Booking-message `sessionStorage` restoration:** Passed a browser refresh test after setting the booking message via `setMessage()` in the browser Console (full end-to-end post-fix booking click test was not re-run).
+- **Backend restart:** Backend restarted cleanly after testing.
 
 ### Clean-clone verification
 
@@ -183,11 +189,11 @@ Record the actual status and key response values for every step in order. Full e
 
 ### Repository hygiene
 
-- At least 10 meaningful commits on `main`, each commit message at least three words: Verified (`11` commits on `main`, all messages ≥ 3 words)
+- At least 10 meaningful commits on `main`, each commit message at least three words: Verified (`11` commits on `main`, `d49f4ef`..`c982145`, all messages ≥ 3 words)
 - `.env` and secrets absent from all commits: Verified across all commits via `git log --all --name-only` (`.env`, `*.db`, `notifications.log`, `.venv/`, `__pycache__/` absent)
 - `.gitignore` and `.env.example` present: Verified committed at repository root
-- All required files committed on `main`: Verified (all 22 required project files committed on `main`)
+- All required files committed on `main`: Verified (`22` required project files + `PROJECT_PLAN.md` tracked on `main`; public GitHub publication remains pending, with `git remote -v` empty)
 
-## Submission
+### Submission
 
 Submit one public GitHub repository link pointing to the `main` branch. The repository itself must contain the complete deliverable. Do not add external resource links to this README.

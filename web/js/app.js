@@ -1,5 +1,5 @@
 const TOKEN_KEY = "seatdesk_token";
-
+const BOOKING_MESSAGE_KEY = "seatdesk_booking_message";
 const loginForm = document.getElementById("login-form");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
@@ -14,6 +14,12 @@ let currentFilters = { origin: "", destination: "", max_fare: "" };
 
 function setMessage(text) {
   messageEl.textContent = text;
+
+  if (text.startsWith("Seat held: booking #")) {
+    sessionStorage.setItem(BOOKING_MESSAGE_KEY, text);
+  } else {
+    sessionStorage.removeItem(BOOKING_MESSAGE_KEY);
+  }
 }
 
 function clearElement(el) {
@@ -123,6 +129,7 @@ loginForm.addEventListener("submit", function (event) {
         return;
       }
 
+      localStorage.removeItem(TOKEN_KEY);
       if (result.data && typeof result.data.detail === "string") {
         setMessage(result.data.detail);
       } else {
@@ -130,6 +137,7 @@ loginForm.addEventListener("submit", function (event) {
       }
     })
     .catch(function () {
+      localStorage.removeItem(TOKEN_KEY);
       setMessage("Could not reach SeatDesk.");
     });
 });
@@ -151,9 +159,9 @@ tripListEl.addEventListener("click", function (event) {
       if (result.status === 201 && result.data) {
         setMessage(
           "Seat held: booking #" +
-            result.data.id +
-            ", INR " +
-            result.data.amount_inr
+          result.data.id +
+          ", INR " +
+          result.data.amount_inr
         );
         loadTrips(currentFilters, true);
         return;
@@ -169,5 +177,12 @@ tripListEl.addEventListener("click", function (event) {
 });
 
 document.addEventListener("DOMContentLoaded", function () {
-  loadTrips(currentFilters, false);
+  const savedMessage = sessionStorage.getItem(BOOKING_MESSAGE_KEY);
+
+  if (savedMessage) {
+    setMessage(savedMessage);
+    loadTrips(currentFilters, true);
+  } else {
+    loadTrips(currentFilters, false);
+  }
 });

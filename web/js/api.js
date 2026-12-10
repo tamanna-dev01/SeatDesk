@@ -1,5 +1,4 @@
-const API_BASE = "http://127.0.0.1:8000";
-
+const API_BASE = "https://seatdesk-a9du.onrender.com";
 function buildTripsUrl(filters) {
   const params = [];
   if (filters.origin) {

@@ -54,7 +54,10 @@ app = FastAPI(title="SeatDesk API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5500"],
+    allow_origins=[
+        "http://localhost:5500",
+        "https://seatdesk-1-quqj.onrender.com",
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )
